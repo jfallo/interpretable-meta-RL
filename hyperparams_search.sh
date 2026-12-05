@@ -1,3 +1,4 @@
+export CUDA_VISIBLE_DEVICES=""
 mkdir -p logs
 for model in DisRNN DisLRU LSTM; do
   for lr in 5e-4 1e-3; do
