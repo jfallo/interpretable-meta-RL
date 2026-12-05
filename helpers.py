@@ -110,22 +110,28 @@ def plot_regret_histories(regret_histories, figs_dir, colors):
     plt.close()
 
 
+def _display_param(val, name, model, bottleneck):
+    arr = val.detach().cpu().numpy()
+    if arr.ndim == 3:
+        for r, A in enumerate(arr):
+            print(format_matrix(A, f'{name} (recurrence {r})', row_prefix= 'lat', col_prefix= 'obs'))
+    elif arr.ndim == 2 and model == 'DisLRU':
+        print(format_matrix(arr, name, row_prefix= 'rec', col_prefix= 'lat'))
+    else:
+        print(format_matrix(arr, name, row_prefix= 'lat', col_prefix= 'obs' if bottleneck == 'x' else 'lat'))
+
 def print_bottleneck_parameters(model):
     with torch.no_grad():
         print()
         print(model['name'])
         print()
         for bottleneck in model['bottlenecks']:
-            if hasattr(model['model'], f'logit_M_{bottleneck}'):
-                m = torch.sigmoid(getattr(model['model'], f'logit_M_{bottleneck}'))
-            elif hasattr(model['model'], f'M_{bottleneck}'):
-                m = getattr(model['model'], f'M_{bottleneck}')
-            else:
-                continue
+            m = torch.sigmoid(getattr(model['model'], f'logit_M_{bottleneck}'))
             sigma = torch.exp(getattr(model['model'], f'log_sigma_{bottleneck}'))
-            
-            for name, val in ((f'M_{bottleneck}', m), (f'sigma_{bottleneck}', sigma), (f'M_{bottleneck}/sigma_{bottleneck}', m/sigma)):
-                print(format_matrix(val.detach().cpu().numpy(), name, row_prefix= 'lat', col_prefix= 'lat'))
+            for name, val in ((f'M_{bottleneck}', m),
+                              (f'sigma_{bottleneck}', sigma),
+                              (f'M_{bottleneck}/sigma_{bottleneck}', m / sigma)):
+                _display_param(val, name, model['name'], bottleneck)
                 print()
         print()
 
