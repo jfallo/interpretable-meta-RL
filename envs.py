@@ -63,13 +63,18 @@ class BanditsEnv(Env):
         self.reset(active_models= {})
 
 
-    def reset(self, active_models, testing= False):
+    def reset(self, active_models, testing= False, task_seed= None):
         # reset models
         super().reset(active_models= active_models, testing= testing)
 
-        # reset task
-        self.probs = self.D(self.batch_size, self.num_arms, device= self.device)
-
+        # reset task generator
+        if task_seed is None:
+            self.generator = None
+            self.probs = self.D(self.batch_size, self.num_arms, device= self.device)
+        else:
+            self.generator = torch.Generator(device= self.device)
+            self.generator.manual_seed(task_seed)
+            self.probs = self.D(self.batch_size, self.num_arms, device= self.device, generator= self.generator)
 
     def step(self, active_models):
         logits = {model: None for model in active_models}
@@ -83,7 +88,11 @@ class BanditsEnv(Env):
             logits['DisRNN'] = self.models['DisRNN']['model'].out(self.h['DisRNN'])
             critic_inputs['DisRNN'] = self.h['DisRNN'].detach()
         if 'DisLRU' in active_models:
-            self.h['DisLRU'], kls['DisLRU'] = self.models['DisLRU']['model'].step(self.h['DisLRU'], self.x['DisLRU'])
+            h, x, kl_totals = self.h['DisLRU'], self.x['DisLRU'], None
+            for r in range(self.models['DisLRU']['model'].R):
+                h, kl = self.models['DisLRU']['model'].step(h, x, r)
+                kl_totals = kl if kl_totals is None else {key: kl_totals[key] + kl[key] for key in kl_totals}
+            self.h['DisLRU'], kls['DisLRU'] = h, kl_totals
             logits['DisLRU'] = self.models['DisLRU']['model'].out(self.h['DisLRU'])
             critic_inputs['DisLRU'] = self.h['DisLRU'].detach()
         if 'LSTM' in active_models:
@@ -95,7 +104,7 @@ class BanditsEnv(Env):
 
 
     def sample(self, active_models, logits, classical_models= {'Thompson', 'UCB', 'Gittins'}):
-        arm_rewards = torch.bernoulli(self.probs)
+        arm_rewards = torch.bernoulli(self.probs, generator= self.generator)
 
         pi = {model: None for model in active_models}
         a = {model: None for model in active_models}
@@ -116,7 +125,7 @@ class BanditsEnv(Env):
     def update(self, active_models, a, r, t):
         # restless bandits
         if self.restless:
-            self.probs += self.drift * torch.randn(self.batch_size, self.num_arms, device= self.device)
+            self.probs += self.drift * torch.randn(self.batch_size, self.num_arms, device= self.device, generator= self.generator)
             self.probs = torch.clamp(self.probs, 0, 1)
             if self.dependent_arms:
                 self.probs[:, 1] = 1 - self.probs[:, 0]

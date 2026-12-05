@@ -53,16 +53,17 @@ exps = {
             'DisLRU': 2,
             'LSTM': 2
         },
+        'R': 1,
         'gamma': {
-            'DisRNN': 0.98,
-            'DisLRU': 0.98,
-            'LSTM': 0.98,
+            'DisRNN': 0.95,
+            'DisLRU': 0.95,
+            'LSTM': 0.95,
             'Gittins': 0.99
         },
         'lr': {
             'DisRNN': 5e-4,
             'DisLRU': 5e-4,
-            'LSTM': 5e-3
+            'LSTM': 1e-3
         },
         'batch_size': 256,
         'steps_unrolled': 100,
@@ -87,8 +88,8 @@ exps = {
             }
         },
         'training_eps': {
-            'DisRNN': 400_000,
-            'DisLRU': 400_000,
+            'DisRNN': 200_000,
+            'DisLRU': 200_000,
             'LSTM': 200_000,
         },
         'c': 0.15,
