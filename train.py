@@ -4,7 +4,7 @@ import numpy as np
 from helpers import model_constructor, load_checkpoint, build_checkpoint, print_bottleneck_parameters, plot_regret_histories
 
 
-def train(config, figs_dir, checkpoints_dir, checkpoint_path= None):
+def train(config, figs_dir, checkpoints_dir, resume= None):
     # build env
     env = config['env']['env'](config= config['env']['config'], 
                                device= config['env']['device'])
@@ -37,8 +37,8 @@ def train(config, figs_dir, checkpoints_dir, checkpoint_path= None):
     ep = 0
 
     # load checkpoint
-    if checkpoint_path:
-        checkpoint = torch.load(checkpoint_path, map_location= device)
+    if resume:
+        checkpoint = torch.load(resume, map_location= device)
         ep, regret_histories, models = load_checkpoint(checkpoint, models)
         ep += 1
  
