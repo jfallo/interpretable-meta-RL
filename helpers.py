@@ -1,3 +1,5 @@
+import os
+
 import torch
 import torch.nn as nn
 import numpy as np
@@ -163,6 +165,22 @@ def build_checkpoint(ep, regret_histories, models):
 
 
 # testing helpers
+def get_subdirs(cur):
+    return sorted(sub for sub in os.listdir(cur) if os.path.isdir(os.path.join(cur, sub)))
+
+
+def load_trained_model(config, model_name, checkpoint_path):
+    device = config['env']['device']
+
+    checkpoint = torch.load(checkpoint_path, map_location= device)
+    model = model_constructor(model_name, config, device)
+    model['model'].load_state_dict(checkpoint[f'{model_name}_state_dict'])
+    if 'readout' in model:
+        model['readout'].load_state_dict(checkpoint[f'{model_name}_readout_state_dict'])
+    model['model'].eval()
+    
+    return model
+
 def plot_agent(data, T, color, linestyle, label, plot_std= False):
     mean = np.stack(data).mean(axis= 0)
     plt.plot(mean, color= color, linestyle= linestyle, label= label)
