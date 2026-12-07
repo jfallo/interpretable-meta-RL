@@ -16,7 +16,7 @@ class Env:
         self.models = models
 
 
-    def reset(self, active_models, testing= False):
+    def reset(self, active_models):
         # reset trained model states
         self.h, self.c, self.x = {}, {}, {}
         if 'DisRNN' in active_models:
@@ -29,12 +29,6 @@ class Env:
             self.h['LSTM'] = torch.zeros(1, self.batch_size, self.models['LSTM']['hidden_size'], device= self.device)
             self.c['LSTM'] = torch.zeros(1, self.batch_size, self.models['LSTM']['hidden_size'], device= self.device)
             self.x['LSTM'] = torch.zeros(self.batch_size, self.models['LSTM']['input_size'], device= self.device)
-
-        # reset classical models if testing
-        if testing:
-            self.models['Thompson']['model'].reset()
-            self.models['UCB']['model'].reset()
-            self.models['Gittins']['model'].reset()
 
 
 
@@ -60,12 +54,18 @@ class BanditsEnv(Env):
         self.drift = config['drift']
         self.T = config['num_trials']
 
+        self.CLASSICAL_MODELS = ('Thompson', 'UCB', 'Gittins')
+
         self.reset(active_models= {})
 
 
-    def reset(self, active_models, testing= False, task_seed= None):
+    def reset(self, active_models, task_seed= None):
         # reset models
-        super().reset(active_models= active_models, testing= testing)
+        super().reset(active_models= active_models)
+        # reset classical models
+        for model in self.CLASSICAL_MODELS:
+            if model in active_models:
+                self.models[model]['model'].reset()
 
         # reset task generator
         if task_seed is None:
@@ -103,14 +103,14 @@ class BanditsEnv(Env):
         return logits, kls, critic_inputs
 
 
-    def sample(self, active_models, logits, classical_models= {'Thompson', 'UCB', 'Gittins'}):
+    def sample(self, active_models, logits):
         arm_rewards = torch.bernoulli(self.probs, generator= self.generator)
 
         pi = {model: None for model in active_models}
         a = {model: None for model in active_models}
         r = {model: None for model in active_models}
         for model in active_models:
-            if model in classical_models:
+            if model in self.CLASSICAL_MODELS:
                 a[model] = self.models[model]['model'].choice()
                 r[model] = arm_rewards[0, a[model]].item()
                 self.models[model]['model'].getReward(a[model], r[model])

@@ -6,10 +6,9 @@ from helpers import model_constructor, load_checkpoint, build_checkpoint, print_
 
 def train(config, figs_dir, checkpoints_dir, resume= None):
     # build env
-    env = config['env']['env'](config= config['env']['config'], 
-                               device= config['env']['device'])
-    env.set_batch_size(config['batch_size'])
     device = config['env']['device']
+    env = config['env']['env'](config= config['env']['config'], device= device)
+    env.set_batch_size(config['batch_size'])
 
     # training hyperparameters
     lrs = config['lr']
