@@ -56,13 +56,13 @@ exps = {
         'R': 1,
         'gamma': {
             'DisRNN': 0.95,
-            'DisLRU': 0.95,
+            'DisLRU': 0.9,
             'LSTM': 0.95,
             'Gittins': 0.99
         },
         'lr': {
             'DisRNN': 5e-4,
-            'DisLRU': 5e-4,
+            'DisLRU': 1e-3,
             'LSTM': 1e-3
         },
         'batch_size': 256,
