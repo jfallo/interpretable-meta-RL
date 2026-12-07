@@ -58,7 +58,7 @@ if args.train:
     model_names = config['models']
     if 'DisLRU' in model_names and (args.R is not None and args.R != 1):
         model_names = [name for name in model_names if name != 'DisLRU'] + [f'DisLRU{args.R}']
-    tag = os.path.join('_'.join(model_names), f'lr{args.lr}_gamma{args.gamma}')
+    tag = os.path.join('_'.join(model_names), f'lr{config['lr'][model]}_gamma{config['gamma'][model]}')
     checkpoints_dir = f'checkpoints/{args.exp}/{tag}/seed{seed}/'
     resume = os.path.join(checkpoints_dir, args.resume) if args.resume else None
     figs_dir = f'figs/{args.exp}/{tag}/seed{seed}/'

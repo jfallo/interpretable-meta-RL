@@ -30,4 +30,3 @@ figs/hyperparameter_testing
 
 # logs
 logs/
-sweep.log
